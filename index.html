@@ -1,0 +1,2429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>API Quest — Interactive API & Server Learning Game</title>
+  <!-- Google Fonts: Space Grotesk (UI) & JetBrains Mono (Code) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS & RESET
+       ========================================================================== */
+    :root {
+      --bg-deep: #0B1020;
+      --surface: #141B34;
+      --surface-elevated: #1A2342;
+      --border: #26325C;
+      --border-glow: rgba(34, 211, 238, 0.45);
+      --cyan: #22D3EE;
+      --cyan-dim: rgba(34, 211, 238, 0.15);
+      --magenta: #F472B6;
+      --magenta-dim: rgba(244, 114, 182, 0.15);
+      --green: #4ADE80;
+      --green-dim: rgba(74, 222, 128, 0.15);
+      --amber: #FBBF24;
+      --amber-dim: rgba(251, 191, 36, 0.15);
+      --red: #FB7185;
+      --red-dim: rgba(251, 113, 133, 0.15);
+      --text: #F1F5F9;
+      --text-muted: #94A3B8;
+      --radius: 16px;
+      --radius-sm: 10px;
+      --font-ui: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      font-family: var(--font-ui);
+      color: var(--text);
+      background-color: var(--bg-deep);
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(34, 211, 238, 0.10), transparent 38%),
+        radial-gradient(circle at 85% 20%, rgba(244, 114, 182, 0.09), transparent 36%),
+        radial-gradient(circle at 50% 90%, rgba(74, 222, 128, 0.06), transparent 40%),
+        linear-gradient(rgba(38, 50, 92, 0.22) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(38, 50, 92, 0.22) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 42px 42px, 42px 42px;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
+    }
+
+    /* Respect reduced motion preferences */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    /* ==========================================================================
+       TOP BAR
+       ========================================================================== */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 20px;
+      background: rgba(11, 16, 32, 0.86);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 12px;
+      transition: transform 0.15s ease;
+    }
+    .brand:hover { transform: translateY(-1px); }
+    .brand-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, var(--cyan), var(--magenta));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .topbar-stats {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+    .stat-pill.xp { color: var(--cyan); border-color: rgba(34, 211, 238, 0.35); }
+    .stat-pill.stars { color: var(--amber); border-color: rgba(251, 191, 36, 0.35); }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* ==========================================================================
+       BUTTONS & CARDS
+       ========================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+    .btn:hover:not(:disabled) {
+      border-color: var(--cyan);
+      box-shadow: 0 0 16px rgba(34, 211, 238, 0.18);
+      transform: translateY(-1px);
+    }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-sm { padding: 7px 12px; font-size: 0.82rem; border-radius: 10px; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #06B6D4, #22D3EE);
+      color: #06131F;
+      border-color: transparent;
+      box-shadow: 0 4px 18px rgba(34, 211, 238, 0.28);
+    }
+    .btn-primary:hover:not(:disabled) {
+      box-shadow: 0 6px 24px rgba(34, 211, 238, 0.45);
+      border-color: transparent;
+    }
+
+    .btn-magenta {
+      background: linear-gradient(135deg, #EC4899, #F472B6);
+      color: #1F0714;
+      border-color: transparent;
+      box-shadow: 0 4px 18px rgba(244, 114, 182, 0.25);
+    }
+    .btn-green {
+      background: linear-gradient(135deg, #22C55E, #4ADE80);
+      color: #052010;
+      border-color: transparent;
+    }
+    .btn-amber {
+      background: var(--amber-dim);
+      color: var(--amber);
+      border-color: rgba(251, 191, 36, 0.45);
+    }
+    .btn-danger {
+      background: var(--red-dim);
+      color: var(--red);
+      border-color: rgba(251, 113, 133, 0.45);
+    }
+    .btn-toggle.active {
+      background: var(--magenta-dim);
+      color: var(--magenta);
+      border-color: var(--magenta);
+      box-shadow: 0 0 14px rgba(244, 114, 182, 0.28);
+    }
+
+    .card {
+      background: rgba(20, 27, 52, 0.88);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow-card);
+    }
+
+    /* ==========================================================================
+       LAYOUT CONTAINER
+       ========================================================================== */
+    .container {
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 24px 16px 64px;
+    }
+
+    .screen { display: none; animation: fadeIn 0.25s ease; }
+    .screen.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes floatBot {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+    .bot-float { animation: floatBot 3.2s ease-in-out infinite; }
+
+    /* ==========================================================================
+       MASCOT / NARRATION BAR
+       ========================================================================== */
+    .bot-bar {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: linear-gradient(90deg, rgba(34, 211, 238, 0.12), rgba(20, 27, 52, 0.92));
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-bottom: 20px;
+    }
+    .bot-bar .bot-name {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      font-weight: 700;
+    }
+    .bot-bar .bot-text {
+      margin: 2px 0 0;
+      font-size: 0.98rem;
+      color: var(--text);
+    }
+
+    /* ==========================================================================
+       HOME / QUEST MAP
+       ========================================================================== */
+    .hero {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 28px;
+      margin-bottom: 24px;
+      background: linear-gradient(135deg, rgba(20, 27, 52, 0.95), rgba(15, 23, 42, 0.92));
+      border: 1px solid rgba(34, 211, 238, 0.3);
+      border-radius: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::after {
+      content: "";
+      position: absolute;
+      width: 260px;
+      height: 260px;
+      right: -60px;
+      top: -80px;
+      background: radial-gradient(circle, rgba(244, 114, 182, 0.18), transparent 70%);
+      pointer-events: none;
+    }
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.7rem, 4vw, 2.3rem);
+      line-height: 1.15;
+    }
+    .hero p {
+      margin: 0 0 18px;
+      color: var(--text-muted);
+      max-width: 560px;
+    }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+    .section-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin: 24px 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .levels-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 16px;
+    }
+
+    .level-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      text-align: left;
+    }
+    .level-card:hover:not(.locked) {
+      transform: translateY(-3px);
+      border-color: var(--cyan);
+      box-shadow: 0 8px 26px rgba(34, 211, 238, 0.16);
+    }
+    .level-card.locked {
+      opacity: 0.58;
+      cursor: not-allowed;
+    }
+    .level-card.boss {
+      border-color: rgba(244, 114, 182, 0.45);
+      background: linear-gradient(145deg, rgba(244, 114, 182, 0.08), var(--surface));
+    }
+    .level-card.cert {
+      border-color: rgba(74, 222, 128, 0.45);
+      background: linear-gradient(145deg, rgba(74, 222, 128, 0.08), var(--surface));
+    }
+    .level-num {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--cyan);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .level-title { font-size: 1.08rem; font-weight: 700; margin: 4px 0; }
+    .level-desc { font-size: 0.88rem; color: var(--text-muted); margin: 0; }
+    .level-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      padding-top: 10px;
+      border-top: 1px solid rgba(38, 50, 92, 0.7);
+    }
+    .stars-display { color: var(--amber); letter-spacing: 2px; font-size: 1rem; }
+    .stars-display .empty { color: #334155; }
+
+    .badges-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .badge-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+    .badge-chip.earned {
+      color: var(--text);
+      border-color: var(--magenta);
+      background: var(--magenta-dim);
+      box-shadow: 0 0 12px rgba(244, 114, 182, 0.2);
+    }
+
+    /* ==========================================================================
+       ACTIVE LEVEL HEADER & TABS
+       ========================================================================== */
+    .level-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .level-header h2 { margin: 0; font-size: 1.45rem; }
+
+    .tabs {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+      gap: 4px;
+    }
+    .tab-btn {
+      padding: 8px 16px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.9rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .tab-btn.active {
+      background: var(--cyan);
+      color: #06131F;
+    }
+
+    /* ==========================================================================
+       TWO-COLUMN PLAYGROUND & INSPECTOR
+       ========================================================================== */
+    .split-grid {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .split-grid { grid-template-columns: 1fr; }
+    }
+
+    /* ==========================================================================
+       ANIMATION ARENA (CLIENT <-> SERVER)
+       ========================================================================== */
+    .arena {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 28px 20px;
+      min-height: 190px;
+      border-radius: var(--radius);
+      background: radial-gradient(circle at center, rgba(34, 211, 238, 0.06), rgba(11, 16, 32, 0.85));
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .node-box {
+      position: relative;
+      z-index: 2;
+      width: 128px;
+      min-width: 110px;
+      padding: 14px 10px;
+      text-align: center;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .node-box.active-cyan {
+      border-color: var(--cyan);
+      box-shadow: 0 0 22px rgba(34, 211, 238, 0.35);
+    }
+    .node-box.active-green {
+      border-color: var(--green);
+      box-shadow: 0 0 22px rgba(74, 222, 128, 0.35);
+    }
+    .node-box.active-red {
+      border-color: var(--red);
+      box-shadow: 0 0 22px rgba(251, 113, 133, 0.38);
+    }
+    .node-box.active-amber {
+      border-color: var(--amber);
+      box-shadow: 0 0 22px rgba(251, 191, 36, 0.38);
+    }
+    .node-icon { font-size: 2rem; line-height: 1; margin-bottom: 6px; }
+    .node-label { font-weight: 700; font-size: 0.9rem; }
+    .node-sub { font-size: 0.72rem; color: var(--text-muted); font-family: var(--font-mono); }
+
+    .status-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      margin-right: 4px;
+      box-shadow: 0 0 8px var(--green);
+      animation: pulseDot 2s infinite;
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+
+    .track {
+      position: relative;
+      flex: 1;
+      height: 4px;
+      background: repeating-linear-gradient(90deg, var(--border) 0 10px, transparent 10px 18px);
+      border-radius: 99px;
+      min-height: 4px;
+    }
+
+    .packet {
+      position: absolute;
+      top: 50%;
+      left: 0;
+      transform: translate(-50%, -50%) scale(0);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 5;
+      background: var(--cyan);
+      color: #06131F;
+      box-shadow: 0 0 18px var(--cyan), -10px 0 22px rgba(34, 211, 238, 0.5);
+    }
+    .packet.res-green { background: var(--green); box-shadow: 0 0 18px var(--green), 10px 0 22px rgba(74, 222, 128, 0.5); }
+    .packet.res-red { background: var(--red); color: #24070D; box-shadow: 0 0 18px var(--red), 10px 0 22px rgba(251, 113, 133, 0.55); }
+    .packet.res-amber { background: var(--amber); color: #1F1503; box-shadow: 0 0 18px var(--amber), 10px 0 22px rgba(251, 191, 36, 0.55); }
+    .packet.req-magenta { background: var(--magenta); color: #1F0714; box-shadow: 0 0 18px var(--magenta); }
+
+    /* Responsive vertical stacking on mobile */
+    @media (max-width: 640px) {
+      .arena {
+        flex-direction: column;
+        min-height: 290px;
+        padding: 20px 14px;
+      }
+      .track {
+        width: 4px;
+        height: 90px;
+        flex: none;
+        background: repeating-linear-gradient(180deg, var(--border) 0 10px, transparent 10px 18px);
+      }
+      .packet {
+        left: 50%;
+        top: 0;
+      }
+    }
+
+    /* Stage step pills */
+    .stage-steps {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 14px;
+    }
+    .step-pill {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-family: var(--font-mono);
+      background: var(--bg-deep);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+    .step-pill.active {
+      color: var(--cyan);
+      border-color: var(--cyan);
+      background: var(--cyan-dim);
+      font-weight: 700;
+    }
+    .step-pill.done {
+      color: var(--green);
+      border-color: rgba(74, 222, 128, 0.4);
+    }
+
+    /* ==========================================================================
+       LIVE INSPECTOR
+       ========================================================================== */
+    .inspector {
+      background: #080C18;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+    }
+    .inspector-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: var(--surface-elevated);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .inspector-block {
+      padding: 14px;
+      border-bottom: 1px solid rgba(38, 50, 92, 0.6);
+    }
+    .inspector-block:last-child { border-bottom: none; }
+    .inspector-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .inspector-pre {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: #CBD5E1;
+      line-height: 1.5;
+    }
+    .status-badge {
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .status-2xx { background: var(--green-dim); color: var(--green); }
+    .status-4xx { background: var(--amber-dim); color: var(--amber); }
+    .status-401, .status-5xx { background: var(--red-dim); color: var(--red); }
+
+    /* ==========================================================================
+       GLOSSARY DOTTED TERMS
+       ========================================================================== */
+    .glossary-term {
+      border-bottom: 2px dotted var(--cyan);
+      color: var(--cyan);
+      cursor: pointer;
+      font-weight: 600;
+      padding-bottom: 1px;
+    }
+    .glossary-term:hover { color: var(--magenta); border-bottom-color: var(--magenta); }
+
+    /* ==========================================================================
+       FORMS / CONTROLS
+       ========================================================================== */
+    .form-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+      align-items: center;
+    }
+    .input, .select, .textarea {
+      background: var(--bg-deep);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+    .input-mono { font-family: var(--font-mono); font-size: 0.84rem; }
+    .textarea {
+      width: 100%;
+      min-height: 92px;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      resize: vertical;
+    }
+
+    /* Pizza Menu List */
+    .pizza-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .pizza-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: var(--bg-deep);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.9rem;
+    }
+    .pizza-item .price {
+      font-family: var(--font-mono);
+      color: var(--green);
+      font-weight: 700;
+    }
+
+    /* Progress Bar */
+    .progress-wrap {
+      width: 100%;
+      height: 12px;
+      background: var(--bg-deep);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 10px 0;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--green));
+      transition: width 0.25s ease;
+    }
+
+    /* ==========================================================================
+       QUIZ
+       ========================================================================== */
+    .quiz-card {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    .quiz-option {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 12px 16px;
+      margin-bottom: 10px;
+      border-radius: 12px;
+      background: var(--bg-deep);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.94rem;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .quiz-option:hover:not(:disabled) { border-color: var(--cyan); }
+    .quiz-option.correct { border-color: var(--green); background: var(--green-dim); color: var(--green); }
+    .quiz-option.wrong { border-color: var(--red); background: var(--red-dim); color: var(--red); }
+
+    .feedback-box {
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-top: 12px;
+      font-size: 0.92rem;
+    }
+    .feedback-box.good { background: var(--green-dim); border: 1px solid rgba(74, 222, 128, 0.45); color: var(--green); }
+    .feedback-box.bad { background: var(--red-dim); border: 1px solid rgba(251, 113, 133, 0.45); color: var(--red); }
+    .feedback-box.warn { background: var(--amber-dim); border: 1px solid rgba(251, 191, 36, 0.45); color: var(--amber); }
+
+    /* ==========================================================================
+       CERTIFICATE
+       ========================================================================== */
+    .cert-frame {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 40px 32px;
+      text-align: center;
+      border-radius: 24px;
+      background:
+        radial-gradient(circle at top, rgba(34, 211, 238, 0.14), transparent 55%),
+        radial-gradient(circle at bottom, rgba(244, 114, 182, 0.12), transparent 55%),
+        #0F172A;
+      border: 2px solid rgba(34, 211, 238, 0.6);
+      box-shadow: 0 0 50px rgba(34, 211, 238, 0.18), inset 0 0 30px rgba(244, 114, 182, 0.08);
+    }
+    .cert-name {
+      font-size: clamp(1.8rem, 4vw, 2.5rem);
+      font-weight: 700;
+      margin: 12px 0;
+      background: linear-gradient(90deg, var(--cyan), var(--magenta), var(--amber));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .cert-stats {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 16px;
+      margin: 24px 0;
+    }
+    .cert-stat {
+      padding: 12px 20px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      min-width: 120px;
+    }
+    .cert-stat strong { display: block; font-size: 1.4rem; color: var(--cyan); }
+
+    /* ==========================================================================
+       MODALS (GLOSSARY & CONFIRM)
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 18, 0.78);
+      backdrop-filter: blur(6px);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      width: 100%;
+      max-width: 520px;
+      max-height: 85vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid rgba(34, 211, 238, 0.45);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .modal-head h3 { margin: 0; font-size: 1.2rem; }
+    .glossary-item {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--bg-deep);
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+    .glossary-item strong { color: var(--cyan); font-family: var(--font-mono); }
+    .glossary-item p { margin: 4px 0 0; font-size: 0.88rem; color: var(--text-muted); }
+
+    /* Comparison table */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .compare-card {
+      background: var(--bg-deep);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 0.84rem;
+    }
+    .compare-card h4 { margin: 0 0 6px; color: var(--magenta); font-size: 0.92rem; }
+    .compare-card p { margin: 0; color: var(--text-muted); }
+
+    /* Hacker Challenge visual box & quota meter */
+    .hacker-box {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 14px;
+      background: rgba(11, 16, 32, 0.82);
+      border: 1px solid rgba(251, 113, 133, 0.4);
+    }
+    .hacker-explain {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin: 0 0 12px;
+    }
+    .hacker-explain strong { color: var(--text); }
+    .hacker-code-pill {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: #080C18;
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--amber);
+    }
+    .hacker-code-pill.leaked {
+      border-color: var(--red);
+      color: var(--red);
+      background: var(--red-dim);
+    }
+    .hacker-code-pill.safe {
+      border-color: var(--green);
+      color: var(--green);
+      background: var(--green-dim);
+    }
+    .quota-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      margin-top: 8px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ======================================================================
+       GLOBAL TOP BAR
+       ====================================================================== -->
+  <header class="topbar" role="banner">
+    <button class="brand" id="btnHome" aria-label="Go to API Quest Map">
+      <svg width="32" height="32" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <rect x="6" y="10" width="28" height="22" rx="8" fill="#141B34" stroke="#22D3EE" stroke-width="2.5"/>
+        <line x1="20" y1="4" x2="20" y2="10" stroke="#F472B6" stroke-width="2.5" stroke-linecap="round"/>
+        <circle cx="20" cy="4" r="2.5" fill="#F472B6"/>
+        <circle cx="14.5" cy="20" r="3" fill="#22D3EE"/>
+        <circle cx="25.5" cy="20" r="3" fill="#22D3EE"/>
+        <rect x="15" y="26" width="10" height="2.5" rx="1.25" fill="#4ADE80"/>
+      </svg>
+      <span class="brand-title">API Quest</span>
+    </button>
+
+    <div class="topbar-stats" aria-live="polite">
+      <span class="stat-pill xp">⚡ <span id="statXP">0</span> XP</span>
+      <span class="stat-pill stars">★ <span id="statStars">0</span>/21</span>
+    </div>
+
+    <div class="topbar-actions">
+      <button class="btn btn-sm" id="btnMute" aria-label="Toggle sound effects">🔊 Sound</button>
+      <button class="btn btn-sm" id="btnGlossary" aria-label="Open glossary">📖 Glossary</button>
+      <button class="btn btn-sm btn-toggle" id="btnTeacher" aria-pressed="false" aria-label="Toggle Teacher Mode">🎓 Teacher</button>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- ====================================================================
+         SCREEN 1: HOME / QUEST MAP
+         ==================================================================== -->
+    <section id="screenMap" class="screen active" aria-label="Quest Map">
+      <div class="hero">
+        <div style="flex:1; min-width:260px;">
+          <h1>Master Servers, APIs &amp; the Web by Playing</h1>
+          <p>Meet <strong>Packet the Bot</strong>. Send glowing data packets, crack API key challenges, run the Pizza Shop server, and unlock your Certificate of API Mastery.</p>
+          <div class="hero-actions">
+            <button class="btn btn-primary" id="btnStartQuest">🚀 Start / Continue Quest</button>
+            <button class="btn" id="btnOpenSandbox">🍕 Pizza Shop Sandbox</button>
+            <button class="btn btn-danger btn-sm" id="btnResetProgress">↺ Reset Progress</button>
+          </div>
+        </div>
+        <div class="bot-float" aria-hidden="true">
+          <svg width="108" height="108" viewBox="0 0 100 100" fill="none">
+            <ellipse cx="50" cy="90" rx="28" ry="6" fill="rgba(34,211,238,0.18)"/>
+            <line x1="50" y1="8" x2="50" y2="24" stroke="#F472B6" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="50" cy="8" r="6" fill="#F472B6"/>
+            <rect x="16" y="24" width="68" height="54" rx="18" fill="#141B34" stroke="#22D3EE" stroke-width="4"/>
+            <rect x="26" y="36" width="48" height="22" rx="9" fill="#0B1020" stroke="#26325C" stroke-width="2"/>
+            <circle cx="38" cy="47" r="5" fill="#22D3EE"/>
+            <circle cx="62" cy="47" r="5" fill="#22D3EE"/>
+            <rect x="38" y="65" width="24" height="5" rx="2.5" fill="#4ADE80"/>
+            <rect x="8" y="42" width="8" height="18" rx="4" fill="#F472B6"/>
+            <rect x="84" y="42" width="8" height="18" rx="4" fill="#F472B6"/>
+          </svg>
+        </div>
+      </div>
+
+      <h2 class="section-title">🗺️ Core Quest Levels</h2>
+      <div class="levels-grid" id="levelsGrid"></div>
+
+      <h2 class="section-title">🏆 Endgame &amp; Rewards</h2>
+      <div class="levels-grid" id="specialGrid"></div>
+
+      <h2 class="section-title">🎖️ Collectible Badges</h2>
+      <div class="badges-strip" id="badgesStrip"></div>
+    </section>
+
+    <!-- ====================================================================
+         SCREEN 2: ACTIVE LEVEL (EXPLAIN / PLAY / QUIZ)
+         ==================================================================== -->
+    <section id="screenLevel" class="screen" aria-label="Active Level">
+      <div class="level-header">
+        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+          <button class="btn btn-sm" id="btnBackFromLevel">← Map</button>
+          <h2 id="levelHeading">Level</h2>
+        </div>
+        <div class="tabs" role="tablist" aria-label="Level sections">
+          <button class="tab-btn active" role="tab" data-tab="explain" aria-selected="true">Explain</button>
+          <button class="tab-btn" role="tab" data-tab="play" aria-selected="false">Play</button>
+          <button class="tab-btn" role="tab" data-tab="quiz" aria-selected="false">Quiz</button>
+        </div>
+      </div>
+
+      <div class="bot-bar" aria-live="polite">
+        <span style="font-size:1.6rem;" aria-hidden="true">🤖</span>
+        <div>
+          <div class="bot-name">Packet the Bot</div>
+          <p class="bot-text" id="levelBotText">Ready to learn!</p>
+        </div>
+      </div>
+
+      <div id="levelTabContent"></div>
+    </section>
+
+    <!-- ====================================================================
+         SCREEN 3: PIZZA SHOP REQUEST BUILDER SANDBOX
+         ==================================================================== -->
+    <section id="screenSandbox" class="screen" aria-label="Pizza Shop Sandbox">
+      <div class="level-header">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <button class="btn btn-sm" id="btnBackFromSandbox">← Map</button>
+          <h2>🍕 Pizza Shop API Sandbox</h2>
+        </div>
+        <button class="btn btn-sm btn-amber" id="btnResetDB">↺ Reset Menu DB</button>
+      </div>
+
+      <div class="bot-bar">
+        <span style="font-size:1.6rem;" aria-hidden="true">🤖</span>
+        <div>
+          <div class="bot-name">Packet the Bot</div>
+          <p class="bot-text">Experiment freely! Send <strong>GET</strong>, <strong>POST</strong>, <strong>PUT</strong>, <strong>PATCH</strong>, or <strong>DELETE</strong> requests to the live Pizza Shop menu.</p>
+        </div>
+      </div>
+
+      <div class="split-grid">
+        <div class="card">
+          <div class="form-row">
+            <select id="sbMethod" class="select input-mono" aria-label="HTTP Method">
+              <option value="GET">GET</option>
+              <option value="POST">POST</option>
+              <option value="PUT">PUT</option>
+              <option value="PATCH">PATCH</option>
+              <option value="DELETE">DELETE</option>
+            </select>
+            <input id="sbEndpoint" class="input input-mono" style="flex:1; min-width:160px;" value="/api/pizzas" aria-label="Endpoint URL" />
+          </div>
+          <div class="form-row">
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:0.88rem;">
+              <input type="checkbox" id="sbHasKey" checked />
+              Attach <code style="color:var(--magenta);">x-api-key: pizza_secret_123</code>
+            </label>
+          </div>
+          <label for="sbBody" style="display:block; font-size:0.8rem; color:var(--text-muted); margin-bottom:4px;">JSON Body (for POST / PUT / PATCH):</label>
+          <textarea id="sbBody" class="textarea" spellcheck="false">{ "name": "Veggie Supreme", "price": 10.50 }</textarea>
+          <div style="margin-top:12px;">
+            <button class="btn btn-primary" id="btnSbSend">🚀 Send Request</button>
+          </div>
+
+          <div class="arena" style="margin-top:18px;" id="sbArena">
+            <div class="node-box" id="sbClient">
+              <div class="node-icon">💻</div>
+              <div class="node-label">Client</div>
+              <div class="node-sub"><span class="status-dot"></span>Browser</div>
+            </div>
+            <div class="track"><div class="packet" id="sbPacket">GET</div></div>
+            <div class="node-box" id="sbServer">
+              <div class="node-icon">🍕</div>
+              <div class="node-label">Server</div>
+              <div class="node-sub"><span class="status-dot"></span>Pizza API</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:16px;">
+          <div class="inspector">
+            <div class="inspector-head"><span>Live HTTP Inspector</span><span id="sbStatusBadge"></span></div>
+            <div class="inspector-block">
+              <div class="inspector-label" style="color:var(--cyan);">▶ REQUEST</div>
+              <pre class="inspector-pre" id="sbReqOut">GET /api/pizzas HTTP/1.1</pre>
+            </div>
+            <div class="inspector-block">
+              <div class="inspector-label" style="color:var(--green);">◀ RESPONSE</div>
+              <pre class="inspector-pre" id="sbResOut">Waiting for your request...</pre>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 style="margin:0 0 10px; font-size:1rem;">Live Pizza Shop Database</h3>
+            <div class="pizza-list" id="sbPizzaList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SCREEN 4: FINAL BOSS LEVEL
+         ==================================================================== -->
+    <section id="screenBoss" class="screen" aria-label="Final Boss Level">
+      <div class="level-header">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <button class="btn btn-sm" id="btnBackFromBoss">← Map</button>
+          <h2>👑 Final Boss: The Ultimate Pizza Order</h2>
+        </div>
+      </div>
+
+      <div class="bot-bar">
+        <span style="font-size:1.6rem;" aria-hidden="true">🤖</span>
+        <div>
+          <div class="bot-name">Packet the Bot</div>
+          <p class="bot-text" id="bossBotText">To defeat the Boss, send a <strong>POST</strong> request to <strong>/api/orders</strong> with a valid <strong>x-api-key</strong> and a JSON body containing <code>"pizza"</code> and <code>"qty"</code> to earn a <strong>201 Created</strong>!</p>
+        </div>
+      </div>
+
+      <div class="split-grid">
+        <div class="card">
+          <div class="form-row">
+            <select id="bossMethod" class="select input-mono" aria-label="Boss HTTP Method">
+              <option value="GET">GET</option>
+              <option value="POST">POST</option>
+              <option value="PUT">PUT</option>
+              <option value="DELETE">DELETE</option>
+            </select>
+            <input id="bossEndpoint" class="input input-mono" style="flex:1;" value="/api/pizzas" aria-label="Boss Endpoint" />
+          </div>
+          <div class="form-row">
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:0.88rem;">
+              <input type="checkbox" id="bossHasKey" />
+              Attach <code style="color:var(--magenta);">x-api-key: pizza_secret_123</code>
+            </label>
+          </div>
+          <label for="bossBody" style="display:block; font-size:0.8rem; color:var(--text-muted); margin-bottom:4px;">JSON Body:</label>
+          <textarea id="bossBody" class="textarea" spellcheck="false">{ "pizza": "Pepperoni", "qty": 2 }</textarea>
+          <div style="margin-top:12px;">
+            <button class="btn btn-magenta" id="btnBossSend">⚔️ Fire Boss Request</button>
+          </div>
+          <div id="bossFeedback"></div>
+          <div class="arena" style="margin-top:16px;">
+            <div class="node-box" id="bossClient">
+              <div class="node-icon">🧑‍💻</div>
+              <div class="node-label">You</div>
+              <div class="node-sub">Client</div>
+            </div>
+            <div class="track"><div class="packet" id="bossPacket">POST</div></div>
+            <div class="node-box" id="bossServer">
+              <div class="node-icon">👑</div>
+              <div class="node-label">Boss API</div>
+              <div class="node-sub">/api/orders</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="inspector">
+          <div class="inspector-head"><span>Boss Response Inspector</span><span id="bossStatusBadge"></span></div>
+          <div class="inspector-block">
+            <div class="inspector-label" style="color:var(--cyan);">▶ REQUEST</div>
+            <pre class="inspector-pre" id="bossReqOut">Configure your request and hit Fire!</pre>
+          </div>
+          <div class="inspector-block">
+            <div class="inspector-label" style="color:var(--green);">◀ RESPONSE</div>
+            <pre class="inspector-pre" id="bossResOut">Waiting...</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SCREEN 5: CERTIFICATE
+         ==================================================================== -->
+    <section id="screenCert" class="screen" aria-label="Certificate of Completion">
+      <div class="level-header">
+        <button class="btn btn-sm" id="btnBackFromCert">← Map</button>
+        <h2>🏆 Certificate of API Mastery</h2>
+      </div>
+
+      <div class="cert-frame">
+        <div style="font-size:2.4rem;">🏆</div>
+        <div style="font-family:var(--font-mono); color:var(--magenta); font-size:0.85rem; letter-spacing:0.14em; text-transform:uppercase;">API Quest Completed</div>
+        <p style="color:var(--text-muted); margin:10px 0 4px;">This certifies that</p>
+        <div class="cert-name" id="certNameDisplay">API Explorer</div>
+        <p style="color:var(--text-muted); max-width:520px; margin:0 auto;">has successfully mastered Clients &amp; Servers, APIs, Authentication, HTTP Methods, Status Codes, Rate Limiting, and File Transfer.</p>
+        <div class="cert-stats">
+          <div class="cert-stat"><strong id="certXP">0</strong><span>Total XP</span></div>
+          <div class="cert-stat"><strong id="certStars">0/21</strong><span>Stars Earned</span></div>
+          <div class="cert-stat"><strong id="certBadges">0/7</strong><span>Badges</span></div>
+        </div>
+        <div style="font-family:var(--font-mono); font-size:0.82rem; color:var(--text-muted);">Issued: Dec 2026 • API Quest Interactive Academy</div>
+      </div>
+
+      <div class="card" style="max-width:520px; margin:20px auto 0; text-align:center;">
+        <div class="form-row" style="justify-content:center; margin-bottom:8px;">
+          <input id="certNameInput" class="input" placeholder="Enter your name" aria-label="Your name for certificate" />
+          <button class="btn btn-primary" id="btnSaveCertName">Update Name</button>
+        </div>
+        <p style="font-size:0.82rem; color:var(--text-muted); margin:0;">Tip: Take a screenshot of the glowing card above to save or share your certificate!</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ======================================================================
+       GLOSSARY MODAL
+       ====================================================================== -->
+  <div class="modal-backdrop" id="glossaryModal" role="dialog" aria-modal="true" aria-labelledby="glossaryTitle">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="glossaryTitle">📖 API Quest Glossary</h3>
+        <button class="btn btn-sm" id="btnCloseGlossary" aria-label="Close glossary">✕</button>
+      </div>
+      <div id="glossaryList"></div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       CUSTOM CONFIRM MODAL (NO alert()/confirm())
+       ====================================================================== -->
+  <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-box" style="max-width:420px;">
+      <div class="modal-head">
+        <h3 id="confirmTitle">Reset Progress?</h3>
+      </div>
+      <p style="color:var(--text-muted); margin:0 0 18px;">This will clear your XP, stars, badges, and reset the Pizza Shop menu database.</p>
+      <div style="display:flex; gap:10px; justify-content:flex-end;">
+        <button class="btn btn-sm" id="btnConfirmCancel">Cancel</button>
+        <button class="btn btn-sm btn-danger" id="btnConfirmOk">Yes, Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ========================================================================
+       AUDIO SYNTHESIS (WEB AUDIO API)
+       ======================================================================== */
+    let audioCtx = null;
+    function playSound(type) {
+      if (state.muted) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'blip') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(780, now + 0.09);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+          osc.start(now); osc.stop(now + 0.12);
+        } else if (type === 'success') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.08);
+          osc.frequency.setValueAtTime(783.99, now + 0.16);
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+          osc.start(now); osc.stop(now + 0.35);
+        } else if (type === 'error') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.exponentialRampToValueAtTime(140, now + 0.18);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.start(now); osc.stop(now + 0.23);
+        } else if (type === 'badge') {
+          osc.type = 'triangle';
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+            osc.frequency.setValueAtTime(f, now + i * 0.08);
+          });
+          gain.gain.setValueAtTime(0.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+          osc.start(now); osc.stop(now + 0.46);
+        } else {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(420, now);
+          gain.gain.setValueAtTime(0.04, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+          osc.start(now); osc.stop(now + 0.06);
+        }
+      } catch (e) { /* Audio unavailable */ }
+    }
+
+    /* ========================================================================
+       DATA: GLOSSARY, LEVELS, BADGES, DEFAULT PIZZA DB
+       ======================================================================== */
+    const STORAGE_KEY = 'apiQuestState_v1';
+
+    const DEFAULT_PIZZAS = [
+      { id: 1, name: 'Margherita', price: 9.50 },
+      { id: 2, name: 'Pepperoni', price: 11.00 },
+      { id: 3, name: 'BBQ Chicken', price: 12.50 }
+    ];
+
+    const GLOSSARY = {
+      endpoint: 'The specific URL path on a server where you send a request (like /api/pizzas).',
+      header: 'Extra metadata sent with a request or response, such as your API key or content type.',
+      JSON: 'JavaScript Object Notation — a lightweight text format servers use to send structured data.',
+      token: 'A secret string that proves who you are so the server lets you in.',
+      'status code': 'A 3-digit number from the server saying what happened (200 = OK, 404 = Not Found).',
+      packet: 'A tiny chunk of data sent across the internet and reassembled at its destination.',
+      'rate limit': 'A rule that caps how many requests you can send per minute so servers stay fast.'
+    };
+
+    const BADGES = [
+      { id: 'b1', name: 'Packet Pilot', icon: '✈️', req: 1 },
+      { id: 'b2', name: 'Waiter Pro', icon: '🍽️', req: 2 },
+      { id: 'b3', name: 'Key Keeper', icon: '🔑', req: 3 },
+      { id: 'b4', name: 'Chef CRUD', icon: '🍕', req: 4 },
+      { id: 'b5', name: 'Status Sleuth', icon: '🕵️', req: 5 },
+      { id: 'b6', name: 'Packet Packer', icon: '📦', req: 6 },
+      { id: 'b7', name: 'Boss Slayer', icon: '👑', req: 'boss' }
+    ];
+
+    const LEVELS = [
+      {
+        id: 1,
+        title: 'Client & Server Basics',
+        desc: 'Watch a request travel from your browser to a server and come back.',
+        badge: 'b1',
+        explain: 'When you tap a link, your browser (the Client) sends a <span class="glossary-term" data-term="packet">packet</span> to a computer called a Server. Click <strong>Step-by-Step</strong> or <strong>Slow-Mo</strong> to follow all 5 stages!',
+        analogyTitle: 'Real-World Analogy: Sending a Text',
+        analogy: 'Like texting a friend: your phone looks up their contact (DNS), connects, sends the message, waits for them to read it, and receives their reply.',
+        quiz: [
+          { q: 'Which side asks for data first?', opts: ['The Server', 'The Client (browser/app)', 'The Database'], a: 1, hint: 'Your browser is the one making the request.' },
+          { q: 'What translates a website name into an IP address?', opts: ['DNS', 'JSON', 'CSS'], a: 0, hint: 'DNS acts like the internet’s phonebook.' }
+        ]
+      },
+      {
+        id: 2,
+        title: 'What is an API?',
+        desc: 'Use the Pizza Shop waiter analogy to see how apps talk to each other.',
+        badge: 'b2',
+        explain: 'An API is like a waiter taking your order from the table (Client) to the kitchen (Server) and bringing your food back to a specific <span class="glossary-term" data-term="endpoint">endpoint</span>.',
+        analogyTitle: 'Real-World Examples',
+        analogy: 'Uber Eats asks restaurant APIs for menus. Google Pay uses bank APIs to move money. "Log in with Google" asks Google’s API to verify your identity.',
+        quiz: [
+          { q: 'In a restaurant, who represents the API?', opts: ['The customer', 'The waiter carrying orders', 'The chair'], a: 1, hint: 'The middleman carrying messages between client and server.' },
+          { q: 'Which format do most modern web APIs return?', opts: ['JSON', 'MP3', 'PDF only'], a: 0, hint: 'It stands for JavaScript Object Notation.' }
+        ]
+      },
+      {
+        id: 3,
+        title: 'API Keys & Authentication',
+        desc: 'Attach secret keys, compare auth types, and survive the Hacker Challenge.',
+        badge: 'b3',
+        explain: 'Private APIs ask for a secret <span class="glossary-term" data-term="token">token</span> inside a request <span class="glossary-term" data-term="header">header</span>. Without it, you get blocked with a <strong>401 Unauthorized</strong>.',
+        analogyTitle: 'Real-World Analogy: VIP Wristband',
+        analogy: 'A bouncer checks your wristband at the door. If you post a photo of your secret ticket online, anyone can copy it and steal your access!',
+        quiz: [
+          { q: 'What status code means "Missing or invalid API key"?', opts: ['200 OK', '401 Unauthorized', '404 Not Found'], a: 1, hint: '401 = you are not authenticated.' },
+          { q: 'What should you do if you accidentally leak an API key?', opts: ['Ignore it', 'Rotate / revoke the key immediately', 'Email it to friends'], a: 1, hint: 'Replace the compromised key so attackers lose access.' }
+        ]
+      },
+      {
+        id: 4,
+        title: 'HTTP Methods',
+        desc: 'Master GET, POST, PUT, PATCH, and DELETE on the live Pizza menu.',
+        badge: 'b4',
+        explain: 'HTTP methods tell the server what action to take on the <span class="glossary-term" data-term="endpoint">endpoint</span> using <span class="glossary-term" data-term="JSON">JSON</span> data.',
+        analogyTitle: 'CRUD Shortcut',
+        analogy: 'GET = Read menu, POST = Create new pizza, PUT/PATCH = Update price, DELETE = Remove pizza from the menu.',
+        quiz: [
+          { q: 'Which method creates a new pizza on the server?', opts: ['GET', 'POST', 'DELETE'], a: 1, hint: 'Think of "posting" a new item.' },
+          { q: 'Which method is best for updating just the price of a pizza?', opts: ['PATCH', 'DELETE', 'GET'], a: 0, hint: 'PATCH makes a partial update.' }
+        ]
+      },
+      {
+        id: 5,
+        title: 'Status Codes & Rate Limiting',
+        desc: 'Predict server status codes and trigger 429 Too Many Requests.',
+        badge: 'b5',
+        explain: 'Every response carries a 3-digit <span class="glossary-term" data-term="status code">status code</span>. Sending too many requests too fast hits a <span class="glossary-term" data-term="rate limit">rate limit</span> (429).',
+        analogyTitle: 'Quick Color Code',
+        analogy: '2xx = Green (Success!), 4xx = Amber/Red (Client mistake or blocked), 5xx = Red (Server crashed).',
+        quiz: [
+          { q: 'Which code means a new resource was created?', opts: ['201 Created', '404 Not Found', '500 Server Error'], a: 0, hint: 'It’s right after 200 OK.' },
+          { q: 'What does 429 mean?', opts: ['Too Many Requests', 'Pizza is ready', 'Invalid JSON'], a: 0, hint: 'Triggered when you spam the server.' }
+        ]
+      },
+      {
+        id: 6,
+        title: 'File Transfer',
+        desc: 'Split files into numbered packets and watch them reassemble on the server.',
+        badge: 'b6',
+        explain: 'Large files don’t travel in one giant piece. They are split into tiny <span class="glossary-term" data-term="packet">packets</span> (1/5, 2/5...) and rebuilt safely on arrival.',
+        analogyTitle: 'Real-World Analogy: Flat-Pack Furniture',
+        analogy: 'It’s easier to ship a bed in 5 small numbered boxes than one giant truck. At home, you put the boxes back together!',
+        quiz: [
+          { q: 'Why are files split into packets?', opts: ['Easier and more reliable to send over networks', 'To make files bigger', 'Servers dislike photos'], a: 0, hint: 'Small chunks travel efficiently and can be resent if lost.' },
+          { q: 'What happens after all packets arrive?', opts: ['The server reassembles them', 'They are deleted immediately', 'DNS deletes them'], a: 0, hint: 'The numbered pieces are put back in order.' }
+        ]
+      }
+    ];
+
+    /* ========================================================================
+       STATE MANAGEMENT & PERSISTENCE
+       ======================================================================== */
+    const defaultState = {
+      unlockedUpTo: 1,
+      stars: {}, // { 1: 3, 2: 2, ..., boss: 3 }
+      xp: 0,
+      badges: [],
+      studentName: 'API Explorer',
+      teacherMode: false,
+      muted: false,
+      pizzas: JSON.parse(JSON.stringify(DEFAULT_PIZZAS))
+    };
+
+    let state = loadState();
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(defaultState));
+        const parsed = JSON.parse(raw);
+        return { ...JSON.parse(JSON.stringify(defaultState)), ...parsed };
+      } catch (e) {
+        return JSON.parse(JSON.stringify(defaultState));
+      }
+    }
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      updateTopBar();
+    }
+
+    function totalStars() {
+      return Object.values(state.stars).reduce((a, b) => a + b, 0);
+    }
+
+    function isUnlocked(levelId) {
+      if (state.teacherMode) return true;
+      if (levelId === 'boss') return state.unlockedUpTo > 6 || (state.stars[6] > 0);
+      return levelId <= state.unlockedUpTo;
+    }
+
+    function awardBadge(id) {
+      if (!state.badges.includes(id)) {
+        state.badges.push(id);
+        playSound('badge');
+      }
+    }
+
+    function updateTopBar() {
+      document.getElementById('statXP').textContent = state.xp;
+      document.getElementById('statStars').textContent = `${totalStars()}`;
+      document.getElementById('btnMute').textContent = state.muted ? '🔇 Muted' : '🔊 Sound';
+      const tBtn = document.getElementById('btnTeacher');
+      tBtn.classList.toggle('active', state.teacherMode);
+      tBtn.setAttribute('aria-pressed', String(state.teacherMode));
+    }
+
+    /* ========================================================================
+       NAVIGATION
+       ======================================================================== */
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (id === 'screenMap') renderMap();
+      if (id === 'screenSandbox') renderSandboxMenu();
+      if (id === 'screenCert') renderCert();
+    }
+
+    /* ========================================================================
+       PACKET ANIMATION HELPER (HORIZONTAL ON DESKTOP, VERTICAL ON MOBILE)
+       ======================================================================== */
+    function animatePacket(packetEl, label, direction, colorClass, durationMs, cb) {
+      if (!packetEl) { if (cb) cb(); return; }
+      const isMobile = window.innerWidth <= 640;
+      packetEl.textContent = label;
+      packetEl.className = 'packet ' + (colorClass || '');
+      packetEl.style.transition = 'none';
+      packetEl.style.opacity = '1';
+
+      if (isMobile) {
+        packetEl.style.left = '50%';
+        packetEl.style.top = direction === 'req' ? '0%' : '100%';
+        packetEl.style.transform = 'translate(-50%, -50%) scale(1)';
+        void packetEl.offsetWidth;
+        packetEl.style.transition = `top ${durationMs}ms cubic-bezier(0.4, 0, 0.2, 1)`;
+        packetEl.style.top = direction === 'req' ? '100%' : '0%';
+      } else {
+        packetEl.style.top = '50%';
+        packetEl.style.left = direction === 'req' ? '0%' : '100%';
+        packetEl.style.transform = 'translate(-50%, -50%) scale(1)';
+        void packetEl.offsetWidth;
+        packetEl.style.transition = `left ${durationMs}ms cubic-bezier(0.4, 0, 0.2, 1)`;
+        packetEl.style.left = direction === 'req' ? '100%' : '0%';
+      }
+
+      setTimeout(() => {
+        packetEl.style.opacity = '0';
+        if (cb) cb();
+      }, durationMs + 40);
+    }
+
+    /* ========================================================================
+       RENDER HOME / QUEST MAP
+       ======================================================================== */
+    function renderStars(count) {
+      let s = '';
+      for (let i = 1; i <= 3; i++) s += i <= count ? '★' : '<span class="empty">★</span>';
+      return `<span class="stars-display">${s}</span>`;
+    }
+
+    function renderMap() {
+      const grid = document.getElementById('levelsGrid');
+      grid.innerHTML = LEVELS.map(lv => {
+        const unlocked = isUnlocked(lv.id);
+        const stars = state.stars[lv.id] || 0;
+        return `
+          <button class="level-card ${unlocked ? '' : 'locked'}" data-level="${lv.id}" ${unlocked ? '' : 'aria-disabled="true"'}>
+            <div>
+              <div class="level-num">Level ${lv.id}</div>
+              <div class="level-title">${lv.title}</div>
+              <p class="level-desc">${lv.desc}</p>
+            </div>
+            <div class="level-meta">
+              ${unlocked ? renderStars(stars) : '<span>🔒 Locked</span>'}
+              <span style="color:${unlocked ? 'var(--cyan)' : 'var(--text-muted)'}; font-weight:600;">${unlocked ? (stars > 0 ? 'Replay →' : 'Play →') : 'Finish Lv ' + (lv.id - 1)}</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('.level-card').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = Number(btn.dataset.level);
+          if (!isUnlocked(id)) { playSound('error'); return; }
+          playSound('click');
+          openLevel(id);
+        });
+      });
+
+      const special = document.getElementById('specialGrid');
+      const bossUnlocked = isUnlocked('boss');
+      special.innerHTML = `
+        <button class="level-card boss ${bossUnlocked ? '' : 'locked'}" id="cardBoss">
+          <div>
+            <div class="level-num" style="color:var(--magenta);">Final Boss</div>
+            <div class="level-title">👑 The Ultimate Pizza Order</div>
+            <p class="level-desc">Combine method, endpoint, API key, and JSON body to earn a 201 Created.</p>
+          </div>
+          <div class="level-meta">
+            ${bossUnlocked ? renderStars(state.stars.boss || 0) : '<span>🔒 Locked</span>'}
+            <span style="color:var(--magenta); font-weight:600;">${bossUnlocked ? 'Challenge →' : 'Finish Lv 6'}</span>
+          </div>
+        </button>
+        <button class="level-card cert" id="cardCert">
+          <div>
+            <div class="level-num" style="color:var(--green);">Reward</div>
+            <div class="level-title">🏆 Certificate Screen</div>
+            <p class="level-desc">View and screenshot your glowing API Quest Completed certificate.</p>
+          </div>
+          <div class="level-meta">
+            <span style="color:var(--green);">${totalStars()}/21 Stars</span>
+            <span style="color:var(--green); font-weight:600;">Open →</span>
+          </div>
+        </button>
+      `;
+      document.getElementById('cardBoss').addEventListener('click', () => {
+        if (!bossUnlocked) { playSound('error'); return; }
+        playSound('click');
+        showScreen('screenBoss');
+      });
+      document.getElementById('cardCert').addEventListener('click', () => {
+        playSound('click');
+        showScreen('screenCert');
+      });
+
+      const strip = document.getElementById('badgesStrip');
+      strip.innerHTML = BADGES.map(b => {
+        const earned = state.badges.includes(b.id);
+        return `<span class="badge-chip ${earned ? 'earned' : ''}">${earned ? b.icon : '🔒'} ${b.name}</span>`;
+      }).join('');
+    }
+
+    /* ========================================================================
+       ACTIVE LEVEL ENGINE
+       ======================================================================== */
+    let currentLevel = null;
+    let currentTab = 'explain';
+
+    function openLevel(id, tab = 'explain') {
+      currentLevel = LEVELS.find(l => l.id === id);
+      currentTab = tab;
+      document.getElementById('levelHeading').textContent = `Level ${currentLevel.id}: ${currentLevel.title}`;
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        const active = b.dataset.tab === tab;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-selected', String(active));
+      });
+      showScreen('screenLevel');
+      renderLevelTab();
+    }
+
+    function setBotText(msg) {
+      document.getElementById('levelBotText').innerHTML = msg;
+    }
+
+    function renderLevelTab() {
+      const root = document.getElementById('levelTabContent');
+      if (currentTab === 'explain') {
+        setBotText(currentLevel.explain);
+        root.innerHTML = `
+          <div class="card">
+            <div class="arena" id="expArena">
+              <div class="node-box" id="expClient">
+                <div class="node-icon">💻</div>
+                <div class="node-label">Client</div>
+                <div class="node-sub"><span class="status-dot"></span>Browser</div>
+              </div>
+              <div class="track"><div class="packet" id="expPacket">REQ</div></div>
+              <div class="node-box" id="expServer">
+                <div class="node-icon">🖥️</div>
+                <div class="node-label">Server</div>
+                <div class="node-sub"><span class="status-dot"></span>Pizza API</div>
+              </div>
+            </div>
+            <div class="stage-steps" id="expSteps">
+              <span class="step-pill" data-s="0">1. DNS</span>
+              <span class="step-pill" data-s="1">2. Connect</span>
+              <span class="step-pill" data-s="2">3. Send</span>
+              <span class="step-pill" data-s="3">4. Process</span>
+              <span class="step-pill" data-s="4">5. Respond</span>
+            </div>
+            <div class="form-row" style="margin-top:16px;">
+              <button class="btn btn-primary" id="btnExpSend">▶ Send</button>
+              <button class="btn" id="btnExpStep">⏭ Step-by-Step</button>
+              <button class="btn btn-amber" id="btnExpSlow">🐢 Slow-Mo</button>
+              <button class="btn btn-magenta" id="btnGoPlay" style="margin-left:auto;">Go to Challenge →</button>
+            </div>
+          </div>
+          <div class="card" style="margin-top:16px;">
+            <h3 style="margin:0 0 6px; color:var(--cyan); font-size:1rem;">${currentLevel.analogyTitle}</h3>
+            <p style="margin:0; color:var(--text-muted);">${currentLevel.analogy}</p>
+          </div>
+        `;
+        bindGlossaryLinks(root);
+        let stepIdx = -1;
+        const stepMsgs = [
+          'Step 1 (DNS): Looking up the IP address for pizza-api.local...',
+          'Step 2 (Connect): Opening a secure connection to the server...',
+          'Step 3 (Send): Your glowing request packet is traveling across the network!',
+          'Step 4 (Process): The server checks the request and prepares JSON data...',
+          'Step 5 (Respond): Response packet returned with 200 OK!'
+        ];
+        const markStep = (i) => {
+          root.querySelectorAll('.step-pill').forEach((p, idx) => {
+            p.classList.toggle('active', idx === i);
+            p.classList.toggle('done', idx < i);
+          });
+        };
+        const runFull = (dur) => {
+          playSound('blip');
+          markStep(2);
+          animatePacket(document.getElementById('expPacket'), 'GET', 'req', '', dur, () => {
+            markStep(3);
+            document.getElementById('expServer').classList.add('active-cyan');
+            setTimeout(() => {
+              document.getElementById('expServer').classList.remove('active-cyan');
+              markStep(4);
+              playSound('success');
+              animatePacket(document.getElementById('expPacket'), '200 OK', 'res', 'res-green', dur, () => {
+                setBotText('Done! The full request → response round trip succeeded.');
+              });
+            }, 300);
+          });
+        };
+        document.getElementById('btnExpSend').addEventListener('click', () => runFull(550));
+        document.getElementById('btnExpSlow').addEventListener('click', () => { setBotText('Slow-motion engaged! Watch the packet glide across the wire.'); runFull(1600); });
+        document.getElementById('btnExpStep').addEventListener('click', () => {
+          stepIdx = (stepIdx + 1) % 5;
+          markStep(stepIdx);
+          setBotText(stepMsgs[stepIdx]);
+          if (stepIdx === 2) { playSound('blip'); animatePacket(document.getElementById('expPacket'), 'GET', 'req', '', 650); }
+          if (stepIdx === 4) { playSound('success'); animatePacket(document.getElementById('expPacket'), '200 OK', 'res', 'res-green', 650); }
+          else playSound('click');
+        });
+        document.getElementById('btnGoPlay').addEventListener('click', () => { playSound('click'); openLevel(currentLevel.id, 'play'); });
+      } else if (currentTab === 'play') {
+        renderPlayChallenge(root);
+      } else {
+        renderQuiz(root);
+      }
+    }
+
+    /* ========================================================================
+       PLAY CHALLENGES (LEVELS 1–6)
+       ======================================================================== */
+    function renderPlayChallenge(root) {
+      const id = currentLevel.id;
+
+      // LEVEL 1: Client & Server 5-Stage Walkthrough
+      if (id === 1) {
+        setBotText('Click <strong>Next Stage</strong> to walk a request through all 5 stages from Client to Server and back.');
+        let s = -1;
+        root.innerHTML = `
+          <div class="split-grid">
+            <div class="card">
+              <div class="arena">
+                <div class="node-box" id="p1c"><div class="node-icon">💻</div><div class="node-label">Client</div><div class="node-sub">Browser</div></div>
+                <div class="track"><div class="packet" id="p1p">GET</div></div>
+                <div class="node-box" id="p1s"><div class="node-icon">🖥️</div><div class="node-label">Server</div><div class="node-sub">192.0.2.1</div></div>
+              </div>
+              <div class="stage-steps" id="p1steps">
+                <span class="step-pill">DNS</span><span class="step-pill">Connect</span><span class="step-pill">Send</span><span class="step-pill">Process</span><span class="step-pill">Respond</span>
+              </div>
+              <div class="form-row" style="margin-top:16px;">
+                <button class="btn btn-primary" id="p1Next">⏭ Next Stage</button>
+                <button class="btn btn-magenta" id="p1Quiz" style="margin-left:auto;">Take Quiz →</button>
+              </div>
+            </div>
+            <div class="inspector">
+              <div class="inspector-head"><span>Live Inspector</span><span id="p1Badge"></span></div>
+              <div class="inspector-block"><div class="inspector-label" style="color:var(--cyan);">▶ REQUEST</div><pre class="inspector-pre" id="p1Req">Waiting to start...</pre></div>
+              <div class="inspector-block"><div class="inspector-label" style="color:var(--green);">◀ RESPONSE</div><pre class="inspector-pre" id="p1Res">Waiting...</pre></div>
+            </div>
+          </div>`;
+        const details = [
+          { msg: '1/5 DNS: Translated <code>pizza.api</code> → <code>192.0.2.1</code>.', req: 'DNS Lookup: pizza.api\n-> 192.0.2.1', res: 'Address resolved!' },
+          { msg: '2/5 Connect: Established a TCP connection to port 443.', req: 'SYN ->\n<- SYN-ACK\nACK ->', res: 'Connection open.' },
+          { msg: '3/5 Send: Packet traveling from Client to Server!', req: 'GET /api/pizzas HTTP/1.1\nHost: pizza.api', res: 'In transit...' },
+          { msg: '4/5 Process: Server is reading the Pizza menu database.', req: 'GET /api/pizzas HTTP/1.1\nHost: pizza.api', res: 'Querying DB...' },
+          { msg: '5/5 Respond: Success! Response returned to your browser.', req: 'GET /api/pizzas HTTP/1.1\nHost: pizza.api', res: '{\n  "status": "ok",\n  "pizzas": 3\n}' }
+        ];
+        document.getElementById('p1Next').addEventListener('click', () => {
+          s = (s + 1) % 5;
+          root.querySelectorAll('#p1steps .step-pill').forEach((el, i) => { el.classList.toggle('active', i === s); el.classList.toggle('done', i < s); });
+          setBotText(details[s].msg);
+          document.getElementById('p1Req').textContent = details[s].req;
+          document.getElementById('p1Res').textContent = details[s].res;
+          if (s === 2) { playSound('blip'); animatePacket(document.getElementById('p1p'), 'GET', 'req', '', 600); }
+          else if (s === 4) {
+            playSound('success');
+            document.getElementById('p1Badge').innerHTML = '<span class="status-badge status-2xx">200 OK</span>';
+            animatePacket(document.getElementById('p1p'), '200 OK', 'res', 'res-green', 600);
+          } else playSound('click');
+        });
+        document.getElementById('p1Quiz').addEventListener('click', () => openLevel(1, 'quiz'));
+      }
+
+      // LEVEL 2: What is an API? (Pizza Shop Waiter)
+      else if (id === 2) {
+        setBotText('Pick an order below and watch the <strong>Waiter (API)</strong> carry it to the <strong>Kitchen (Server)</strong>!');
+        root.innerHTML = `
+          <div class="split-grid">
+            <div class="card">
+              <div class="arena">
+                <div class="node-box"><div class="node-icon">😋</div><div class="node-label">Customer</div><div class="node-sub">Client</div></div>
+                <div class="track"><div class="packet req-magenta" id="p2p">🧑‍🍳</div></div>
+                <div class="node-box" id="p2s"><div class="node-icon">👨‍🍳</div><div class="node-label">Kitchen</div><div class="node-sub">Server</div></div>
+              </div>
+              <div class="form-row" style="margin-top:16px;">
+                <select id="p2Order" class="select">
+                  <option value="Margherita">Order Margherita Pizza</option>
+                  <option value="Pepperoni">Order Pepperoni Pizza</option>
+                  <option value="Garlic Bread">Order Garlic Bread</option>
+                </select>
+                <button class="btn btn-primary" id="p2Send">🧑‍🍳 Send Waiter (API)</button>
+                <button class="btn btn-magenta" id="p2Quiz" style="margin-left:auto;">Take Quiz →</button>
+              </div>
+            </div>
+            <div class="inspector">
+              <div class="inspector-head"><span>API Call Inspector</span><span id="p2Badge"></span></div>
+              <div class="inspector-block"><div class="inspector-label" style="color:var(--cyan);">▶ ORDER (REQUEST)</div><pre class="inspector-pre" id="p2Req">Pick an order...</pre></div>
+              <div class="inspector-block"><div class="inspector-label" style="color:var(--green);">◀ FOOD (RESPONSE)</div><pre class="inspector-pre" id="p2Res">Waiting for kitchen...</pre></div>
+            </div>
+          </div>`;
+        document.getElementById('p2Send').addEventListener('click', () => {
+          const item = document.getElementById('p2Order').value;
+          playSound('blip');
+          document.getElementById('p2Req').textContent = `POST /api/order\n{\n  "item": "${item}"\n}`;
+          document.getElementById('p2Res').textContent = 'Waiter delivering order to kitchen...';
+          animatePacket(document.getElementById('p2p'), 'Order', 'req', 'req-magenta', 650, () => {
+            document.getElementById('p2s').classList.add('active-green');
+            setTimeout(() => {
+              document.getElementById('p2s').classList.remove('active-green');
+              playSound('success');
+              document.getElementById('p2Badge').innerHTML = '<span class="status-badge status-2xx">200 OK</span>';
+              document.getElementById('p2Res').textContent = `{\n  "delivered": "${item}",\n  "hot": true\n}`;
+              setBotText(`Yum! The Waiter (API) brought back your <strong>${item}</strong>.`);
+              animatePacket(document.getElementById('p2p'), 'Ready!', 'res', 'res-green', 650);
+            }, 300);
+          });
+        });
+        document.getElementById('p2Quiz').addEventListener('click', () => openLevel(2, 'quiz'));
+      }
+
+      // LEVEL 3: API Keys, Auth Comparison & Hacker Challenge
+      else if (id === 3) {
+        setBotText('First click <strong>Send Request</strong> WITHOUT the key to see it blocked (401). Then attach the key or try the <strong>Hacker Challenge</strong>!');
+        let quota = 100;
+        let bill = 0.00;
+        let keyStatus = 'active'; // 'active' | 'leaked' | 'revoked'
+        let activeKey = 'pizza_secret_123';
+        let hackTimer = null;
+
+        const updateQuotaUI = () => {
+          const qEl = document.getElementById('p3Quota');
+          const mEl = document.getElementById('p3QuotaMeter');
+          const bEl = document.getElementById('p3Bill');
+          const sEl = document.getElementById('p3KeyBadge');
+          if (qEl) qEl.textContent = `${quota}/100`;
+          if (bEl) bEl.textContent = `Est. Cost: $${bill.toFixed(2)}`;
+          if (mEl) {
+            mEl.style.width = `${Math.max(0, Math.min(100, quota))}%`;
+            mEl.style.background = quota <= 20 ? 'var(--red)' : (quota <= 50 ? 'var(--amber)' : 'var(--green)');
+          }
+          if (sEl) {
+            if (keyStatus === 'leaked') {
+              sEl.className = 'hacker-code-pill leaked';
+              sEl.textContent = `⚠️ LEAKED IN PUBLIC CODE: x-api-key="${activeKey}" (Anyone can copy this!)`;
+            } else if (keyStatus === 'revoked') {
+              sEl.className = 'hacker-code-pill safe';
+              sEl.textContent = `🛡️ REVOKED OLD KEY & MOVED TO SERVER .env (Safe!)`;
+            } else {
+              sEl.className = 'hacker-code-pill';
+              sEl.textContent = `🔑 Active Key: ${activeKey} (Keep secret on server!)`;
+            }
+          }
+        };
+
+        root.innerHTML = `
+          <div class="split-grid">
+            <div class="card">
+              <div class="arena">
+                <div class="node-box"><div class="node-icon">💻</div><div class="node-label">Client</div><div class="node-sub">Your App</div></div>
+                <div class="track"><div class="packet" id="p3p">GET</div></div>
+                <div class="node-box" id="p3s"><div class="node-icon">🛡️</div><div class="node-label">Auth Gate</div><div class="node-sub">Quota: <span id="p3Quota">100/100</span></div></div>
+              </div>
+              <div class="form-row" style="margin-top:14px;">
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                  <input type="checkbox" id="p3Key" /> Attach <code>x-api-key</code> header
+                </label>
+              </div>
+              <div class="form-row">
+                <button class="btn btn-primary" id="p3Send">🚀 Send Request</button>
+                <button class="btn btn-magenta" id="p3Quiz" style="margin-left:auto;">Take Quiz →</button>
+              </div>
+
+              <div class="hacker-box" aria-label="Hacker Challenge Leak Key">
+                <h3 style="margin:0 0 6px; color:var(--red); font-size:0.98rem;">🕵️ Hacker Challenge: What Happens If You "Leak" a Key?</h3>
+                <p class="hacker-explain">
+                  <strong>Leaking a key</strong> is like taping your house key or Pizza Shop VIP pass to a public noticeboard—for example, pasting a secret API key directly into public front-end code on GitHub. Bots scan public code 24/7, steal the key, and use your allowance!
+                </p>
+                <div id="p3KeyBadge" class="hacker-code-pill">🔑 Active Key: pizza_secret_123 (Keep secret on server!)</div>
+                <div class="progress-wrap" style="margin-top:10px;">
+                  <div class="progress-bar" id="p3QuotaMeter" style="width:100%; background:var(--green);"></div>
+                </div>
+                <div class="quota-meta">
+                  <span>Daily Quota: <strong id="p3Quota">100/100</strong></span>
+                  <span id="p3Bill" style="color:var(--amber);">Est. Cost: $0.00</span>
+                </div>
+                <div class="form-row" style="margin-top:12px; margin-bottom:0;">
+                  <button class="btn btn-danger btn-sm" id="p3Leak">1. Leak Key in Public Code</button>
+                  <button class="btn btn-amber btn-sm" id="p3Revoke">2. Revoke &amp; Move to .env</button>
+                  <button class="btn btn-green btn-sm" id="p3Rotate">3. Rotate New Key</button>
+                </div>
+              </div>
+
+              <div class="compare-grid">
+                <div class="compare-card"><h4>API Key</h4><p>Simple secret string for apps/projects.</p></div>
+                <div class="compare-card"><h4>Bearer Token</h4><p>Temporary JWT token after user login.</p></div>
+                <div class="compare-card"><h4>OAuth 2.0</h4><p>"Log in with Google" delegated permission.</p></div>
+              </div>
+            </div>
+            <div class="inspector">
+              <div class="inspector-head"><span>Auth Inspector</span><span id="p3Badge"></span></div>
+              <div class="inspector-block"><div class="inspector-label" style="color:var(--cyan);">▶ REQUEST</div><pre class="inspector-pre" id="p3Req">GET /api/pizzas\nx-api-key: (missing)</pre></div>
+              <div class="inspector-block"><div class="inspector-label" style="color:var(--green);">◀ RESPONSE</div><pre class="inspector-pre" id="p3Res">Try sending without a key first, or test step 1 of the Hacker Challenge!</pre></div>
+            </div>
+          </div>`;
+
+        updateQuotaUI();
+
+        document.getElementById('p3Send').addEventListener('click', () => {
+          const has = document.getElementById('p3Key').checked;
+          document.getElementById('p3Req').textContent = `GET /api/pizzas HTTP/1.1\nx-api-key: ${has ? activeKey : '(missing)'}`;
+          playSound('blip');
+          animatePacket(document.getElementById('p3p'), has ? 'KEY ✓' : 'NO KEY', 'req', has ? 'req-magenta' : '', 500, () => {
+            if (!has || keyStatus === 'revoked') {
+              playSound('error');
+              document.getElementById('p3s').classList.add('active-red');
+              document.getElementById('p3Badge').innerHTML = '<span class="status-badge status-401">401 Unauthorized</span>';
+              document.getElementById('p3Res').textContent = JSON.stringify({
+                error: keyStatus === 'revoked' ? 'Old key was revoked! Use your rotated key.' : 'API key required!'
+              }, null, 2);
+              setBotText(keyStatus === 'revoked'
+                ? 'That old key is <strong>revoked (401)</strong>! Click <strong>3. Rotate New Key</strong> to generate a fresh key.'
+                : 'Blocked! The server returned <strong>401 Unauthorized</strong>. Tick the checkbox to attach your key.');
+              animatePacket(document.getElementById('p3p'), '401', 'res', 'res-red', 500, () => document.getElementById('p3s').classList.remove('active-red'));
+            } else if (quota <= 0) {
+              playSound('error');
+              document.getElementById('p3Badge').innerHTML = '<span class="status-badge status-4xx">429 Quota Exceeded</span>';
+              document.getElementById('p3Res').textContent = JSON.stringify({ error: 'Daily quota 0/100 reached!' }, null, 2);
+              animatePacket(document.getElementById('p3p'), '429', 'res', 'res-amber', 500);
+            } else {
+              quota = Math.max(0, quota - 5);
+              bill = Number((bill + 0.05).toFixed(2));
+              updateQuotaUI();
+              playSound('success');
+              document.getElementById('p3s').classList.add('active-green');
+              document.getElementById('p3Badge').innerHTML = '<span class="status-badge status-2xx">200 OK</span>';
+              document.getElementById('p3Res').textContent = JSON.stringify({ access: 'granted', quotaRemaining: quota, pizzas: 3 }, null, 2);
+              setBotText('Awesome! With a valid key, the server returned <strong>200 OK</strong>.');
+              animatePacket(document.getElementById('p3p'), '200 OK', 'res', 'res-green', 500, () => document.getElementById('p3s').classList.remove('active-green'));
+            }
+          });
+        });
+
+        // Step 1: Leak Key in Public Code -> Hacker Bot drains quota & inflates cost
+        document.getElementById('p3Leak').addEventListener('click', () => {
+          if (hackTimer) clearInterval(hackTimer);
+          keyStatus = 'leaked';
+          quota = 100;
+          bill = 0.00;
+          updateQuotaUI();
+          setBotText('🕵️ <strong>Hacker Bot spotted your leaked key</strong> in public code and is firing rapid requests, draining your 100/100 quota!');
+          let hits = 0;
+          hackTimer = setInterval(() => {
+            hits++;
+            quota = Math.max(0, quota - 25);
+            bill = Number((bill + 0.40).toFixed(2));
+            updateQuotaUI();
+            document.getElementById('p3Req').textContent = `GET /api/pizzas HTTP/1.1\nx-api-key: ${activeKey}\nX-Source: Rogue-Hacker-Bot #${hits}`;
+            if (quota > 0) {
+              playSound('error');
+              document.getElementById('p3Badge').innerHTML = '<span class="status-badge status-4xx">STOLEN KEY</span>';
+              document.getElementById('p3Res').textContent = JSON.stringify({
+                warning: `Hacker Bot hit #${hits} succeeded using your leaked key!`,
+                quotaLeft: `${quota}/100`,
+                estimatedBill: `$${bill.toFixed(2)}`
+              }, null, 2);
+              animatePacket(document.getElementById('p3p'), '🕵️ BOT', 'req', 'res-red', 320);
+            } else {
+              clearInterval(hackTimer);
+              hackTimer = null;
+              playSound('error');
+              document.getElementById('p3Badge').innerHTML = '<span class="status-badge status-401">429 Quota Exceeded</span>';
+              document.getElementById('p3Res').textContent = JSON.stringify({
+                error: '429 Too Many Requests — Daily Quota Exhausted (0/100)',
+                estimatedBill: `$${bill.toFixed(2)}`,
+                fix: 'Click "2. Revoke & Move to .env" then "3. Rotate New Key"!'
+              }, null, 2);
+              setBotText('Quota hit <strong>0/100 (429)</strong>! Click <strong>2. Revoke &amp; Move to .env</strong> to stop the leak.');
+            }
+          }, 450);
+        });
+
+        // Step 2: Revoke Leaked Key & Move to Server Environment Variable (.env)
+        document.getElementById('p3Revoke').addEventListener('click', () => {
+          if (hackTimer) { clearInterval(hackTimer); hackTimer = null; }
+          keyStatus = 'revoked';
+          updateQuotaUI();
+          playSound('blip');
+          document.getElementById('p3Badge').innerHTML = '<span class="status-badge status-401">401 Key Revoked</span>';
+          document.getElementById('p3Req').textContent = `# Server .env setup:\n# PIZZA_API_KEY="stored_on_server_only"\nGET /api/pizzas HTTP/1.1\nx-api-key: ${activeKey} (REVOKED)`;
+          document.getElementById('p3Res').textContent = JSON.stringify({
+            status: 401,
+            error: 'Invalid or revoked API key. Hacker Bot stopped!',
+            tip: 'Never put secret keys in browser/GitHub code—keep them in server environment variables (.env).'
+          }, null, 2);
+          setBotText('Great fix! The old key is <strong>revoked (401)</strong> and stored in <code>.env</code> on the server. Now click <strong>3. Rotate New Key</strong>.');
+        });
+
+        // Step 3: Rotate New Key & Restore Safe Quota
+        document.getElementById('p3Rotate').addEventListener('click', () => {
+          if (hackTimer) { clearInterval(hackTimer); hackTimer = null; }
+          keyStatus = 'active';
+          activeKey = 'pizza_rot_984k';
+          quota = 100;
+          bill = 0.00;
+          document.getElementById('p3Key').checked = true;
+          updateQuotaUI();
+          playSound('success');
+          document.getElementById('p3Badge').innerHTML = '<span class="status-badge status-2xx">200 Key Rotated</span>';
+          document.getElementById('p3Req').textContent = `GET /api/pizzas HTTP/1.1\nx-api-key: ${activeKey}\nX-Stored-In: Server .env`;
+          document.getElementById('p3Res').textContent = JSON.stringify({
+            rotated: true,
+            newKey: activeKey,
+            quota: '100/100 restored',
+            estimatedBill: '$0.00'
+          }, null, 2);
+          setBotText('Key rotated to <code>pizza_rot_984k</code> and quota restored to <strong>100/100</strong>! Try <strong>Send Request</strong> to see it work safely.');
+        });
+
+        document.getElementById('p3Quiz').addEventListener('click', () => openLevel(3, 'quiz'));
+      }
+
+      // LEVEL 4: HTTP Methods on Pizza DB
+      else if (id === 4) {
+        setBotText('Click any HTTP method button to modify the live <strong>Pizza Shop</strong> database!');
+        root.innerHTML = `
+          <div class="split-grid">
+            <div class="card">
+              <div class="arena">
+                <div class="node-box"><div class="node-icon">💻</div><div class="node-label">Client</div><div class="node-sub">Menu App</div></div>
+                <div class="track"><div class="packet" id="p4p">GET</div></div>
+                <div class="node-box" id="p4s"><div class="node-icon">🍕</div><div class="node-label">Pizza DB</div><div class="node-sub">/api/pizzas</div></div>
+              </div>
+              <div class="form-row" style="margin-top:16px;">
+                <button class="btn btn-primary btn-sm" data-m="GET">GET Menu</button>
+                <button class="btn btn-green btn-sm" data-m="POST">POST New Pizza</button>
+                <button class="btn btn-amber btn-sm" data-m="PATCH">PATCH Price</button>
+                <button class="btn btn-danger btn-sm" data-m="DELETE">DELETE Last</button>
+                <button class="btn btn-magenta btn-sm" id="p4Quiz" style="margin-left:auto;">Take Quiz →</button>
+              </div>
+              <div class="pizza-list" id="p4List" style="margin-top:12px;"></div>
+            </div>
+            <div class="inspector">
+              <div class="inspector-head"><span>CRUD Inspector</span><span id="p4Badge"></span></div>
+              <div class="inspector-block"><div class="inspector-label" style="color:var(--cyan);">▶ REQUEST</div><pre class="inspector-pre" id="p4Req">Pick an HTTP method...</pre></div>
+              <div class="inspector-block"><div class="inspector-label" style="color:var(--green);">◀ RESPONSE</div><pre class="inspector-pre" id="p4Res">Waiting...</pre></div>
+            </div>
+          </div>`;
+        const drawList = () => {
+          document.getElementById('p4List').innerHTML = state.pizzas.map(p => `<div class="pizza-item"><span>#${p.id} ${p.name}</span><span class="price">£${Number(p.price).toFixed(2)}</span></div>`).join('');
+        };
+        drawList();
+        root.querySelectorAll('[data-m]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const m = btn.dataset.m;
+            playSound('blip');
+            let status = '200 OK', req = '', resObj = null;
+            if (m === 'GET') {
+              req = 'GET /api/pizzas HTTP/1.1';
+              resObj = state.pizzas;
+            } else if (m === 'POST') {
+              const nextId = state.pizzas.length ? Math.max(...state.pizzas.map(p => p.id)) + 1 : 1;
+              const np = { id: nextId, name: 'Hawaiian #' + nextId, price: 11.50 };
+              state.pizzas.push(np); saveState();
+              status = '201 Created';
+              req = `POST /api/pizzas HTTP/1.1\n${JSON.stringify(np)}`;
+              resObj = np;
+            } else if (m === 'PATCH') {
+              if (state.pizzas.length) {
+                state.pizzas[0].price = Number((state.pizzas[0].price + 1).toFixed(2));
+                saveState();
+                req = `PATCH /api/pizzas/${state.pizzas[0].id}\n{ "price": ${state.pizzas[0].price} }`;
+                resObj = state.pizzas[0];
+              } else { resObj = { message: 'No pizzas left' }; }
+            } else if (m === 'DELETE') {
+              const removed = state.pizzas.pop(); saveState();
+              req = `DELETE /api/pizzas/${removed ? removed.id : 1}`;
+              resObj = removed ? { deleted: removed } : { message: 'DB already empty' };
+            }
+            document.getElementById('p4Req').textContent = req;
+            animatePacket(document.getElementById('p4p'), m, 'req', '', 480, () => {
+              drawList();
+              playSound('success');
+              document.getElementById('p4Badge').innerHTML = `<span class="status-badge status-2xx">${status}</span>`;
+              document.getElementById('p4Res').textContent = JSON.stringify(resObj, null, 2);
+              animatePacket(document.getElementById('p4p'), status, 'res', 'res-green', 480);
+            });
+          });
+        });
+        document.getElementById('p4Quiz').addEventListener('click', () => openLevel(4, 'quiz'));
+      }
+
+      // LEVEL 5: Status Codes & Rate Limit Mini-Game
+      else if (id === 5) {
+        setBotText('Predict the status code for the scenario, OR spam the <strong>Rate Limit</strong> button to trigger a <strong>429</strong>!');
+        const scenarios = [
+          { text: 'You ask for /api/unicorns which does not exist.', code: '404' },
+          { text: 'You successfully create a new pizza order.', code: '201' },
+          { text: 'You forget to attach your required API key.', code: '401' },
+          { text: 'The server database suddenly crashes.', code: '500' }
+        ];
+        let idx = 0, hits = 0, locked = false;
+        root.innerHTML = `
+          <div class="split-grid">
+            <div class="card">
+              <h3 style="margin:0 0 8px; color:var(--cyan);">Part A: Predict the Status Code</h3>
+              <p id="p5Scen" style="margin:0 0 12px;">${scenarios[0].text}</p>
+              <div class="form-row" id="p5Btns">
+                ${['200','201','400','401','403','404','500'].map(c => `<button class="btn btn-sm" data-code="${c}">${c}</button>`).join('')}
+              </div>
+              <div id="p5Fb"></div>
+            </div>
+            <div class="card">
+              <h3 style="margin:0 0 8px; color:var(--amber);">Part B: Rate Limit Mini-Game</h3>
+              <p style="margin:0 0 12px; color:var(--text-muted); font-size:0.9rem;">Spam the Send button! Max 5 requests before a <strong>429 Too Many Requests</strong> lockout.</p>
+              <button class="btn btn-amber" id="p5Spam">⚡ Spam Send Request (<span id="p5Count">0</span>/5)</button>
+              <div class="progress-wrap"><div class="progress-bar" id="p5Bar" style="background:var(--amber);"></div></div>
+              <div id="p5RateFb"></div>
+              <div style="margin-top:16px; text-align:right;">
+                <button class="btn btn-magenta btn-sm" id="p5Quiz">Take Quiz →</button>
+              </div>
+            </div>
+          </div>`;
+        root.querySelectorAll('[data-code]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const pick = btn.dataset.code;
+            const correct = scenarios[idx].code;
+            if (pick === correct) {
+              playSound('success');
+              document.getElementById('p5Fb').innerHTML = `<div class="feedback-box good">Spot on! <strong>${correct}</strong> is right.</div>`;
+              idx = (idx + 1) % scenarios.length;
+              document.getElementById('p5Scen').textContent = scenarios[idx].text;
+            } else {
+              playSound('error');
+              document.getElementById('p5Fb').innerHTML = `<div class="feedback-box bad">Not quite! Try again (hint: think about the scenario).</div>`;
+            }
+          });
+        });
+        document.getElementById('p5Spam').addEventListener('click', () => {
+          if (locked) return;
+          hits++;
+          document.getElementById('p5Count').textContent = hits;
+          document.getElementById('p5Bar').style.width = `${Math.min(100, hits * 20)}%`;
+          if (hits >= 5) {
+            locked = true;
+            playSound('error');
+            document.getElementById('p5RateFb').innerHTML = '<div class="feedback-box warn"><strong>429 Too Many Requests!</strong> Cooling down for 3 seconds...</div>';
+            setTimeout(() => {
+              hits = 0; locked = false;
+              document.getElementById('p5Count').textContent = '0';
+              document.getElementById('p5Bar').style.width = '0%';
+              document.getElementById('p5RateFb').innerHTML = '<div class="feedback-box good">Cooldown finished — you can send again!</div>';
+            }, 3000);
+          } else playSound('blip');
+        });
+        document.getElementById('p5Quiz').addEventListener('click', () => openLevel(5, 'quiz'));
+      }
+
+      // LEVEL 6: File Transfer
+      else if (id === 6) {
+        setBotText('Choose a file and click <strong>Upload</strong> to split it into 5 glowing packets and reassemble it on the server!');
+        root.innerHTML = `
+          <div class="card">
+            <div class="arena">
+              <div class="node-box"><div class="node-icon">📄</div><div class="node-label">Your File</div><div class="node-sub" id="p6Sub">5 Packets</div></div>
+              <div class="track"><div class="packet" id="p6p">1/5</div></div>
+              <div class="node-box" id="p6s"><div class="node-icon">☁️</div><div class="node-label">Server</div><div class="node-sub">Reassembly</div></div>
+            </div>
+            <div class="progress-wrap"><div class="progress-bar" id="p6Bar"></div></div>
+            <div class="form-row" style="margin-top:14px;">
+              <select id="p6File" class="select">
+                <option>Pizza_Photo.jpg (2.4 MB)</option>
+                <option>Menu_2026.pdf (1.1 MB)</option>
+              </select>
+              <button class="btn btn-primary" id="p6Upload">📤 Upload in 5 Packets</button>
+              <button class="btn btn-magenta" id="p6Quiz" style="margin-left:auto;">Take Quiz →</button>
+            </div>
+            <div id="p6Fb"></div>
+          </div>`;
+        document.getElementById('p6Upload').addEventListener('click', () => {
+          const file = document.getElementById('p6File').value;
+          const btn = document.getElementById('p6Upload');
+          btn.disabled = true;
+          let p = 0;
+          const next = () => {
+            p++;
+            playSound('blip');
+            document.getElementById('p6Bar').style.width = `${p * 20}%`;
+            document.getElementById('p6Sub').textContent = `Packet ${p}/5`;
+            animatePacket(document.getElementById('p6p'), `Pkt ${p}/5`, 'req', '', 420, () => {
+              if (p < 5) next();
+              else {
+                playSound('success');
+                btn.disabled = false;
+                document.getElementById('p6Fb').innerHTML = `<div class="feedback-box good">All 5 packets of <strong>${file}</strong> arrived and reassembled cleanly!</div>`;
+                setBotText('Upload complete! Every numbered packet arrived safely.');
+              }
+            });
+          };
+          next();
+        });
+        document.getElementById('p6Quiz').addEventListener('click', () => openLevel(6, 'quiz'));
+      }
+    }
+
+    /* ========================================================================
+       QUIZ ENGINE
+       ======================================================================== */
+    function renderQuiz(root) {
+      setBotText('Answer these quick questions to earn XP, Stars, and unlock the next level!');
+      const qs = currentLevel.quiz;
+      let qIdx = 0, correctCount = 0;
+
+      const draw = () => {
+        if (qIdx >= qs.length) {
+          const starsEarned = Math.max(1, Math.round((correctCount / qs.length) * 3));
+          const prev = state.stars[currentLevel.id] || 0;
+          if (starsEarned > prev) state.stars[currentLevel.id] = starsEarned;
+          state.xp += 100 + starsEarned * 25;
+          if (currentLevel.id >= state.unlockedUpTo && currentLevel.id < 6) state.unlockedUpTo = currentLevel.id + 1;
+          awardBadge(currentLevel.badge);
+          saveState();
+          root.innerHTML = `
+            <div class="card quiz-card" style="text-align:center;">
+              <div style="font-size:2.4rem;">🎉</div>
+              <h3 style="margin:8px 0;">Level ${currentLevel.id} Complete!</h3>
+              <div style="font-size:1.8rem; margin:8px 0;">${renderStars(starsEarned)}</div>
+              <p style="color:var(--text-muted);">Score: ${correctCount}/${qs.length} • Earned XP &amp; badge unlocked!</p>
+              <div class="form-row" style="justify-content:center; margin-top:16px;">
+                <button class="btn" id="qMap">← Quest Map</button>
+                <button class="btn btn-primary" id="qNext">${currentLevel.id < 6 ? 'Next Level →' : '👑 Go to Boss Level'}</button>
+              </div>
+            </div>`;
+          document.getElementById('qMap').addEventListener('click', () => showScreen('screenMap'));
+          document.getElementById('qNext').addEventListener('click', () => {
+            if (currentLevel.id < 6) openLevel(currentLevel.id + 1);
+            else showScreen('screenBoss');
+          });
+          return;
+        }
+        const item = qs[qIdx];
+        root.innerHTML = `
+          <div class="card quiz-card">
+            <div style="font-family:var(--font-mono); color:var(--cyan); font-size:0.8rem;">Question ${qIdx + 1} of ${qs.length}</div>
+            <h3 style="margin:8px 0 16px;">${item.q}</h3>
+            ${item.opts.map((o, i) => `<button class="quiz-option" data-i="${i}">${o}</button>`).join('')}
+            <div id="qFb"></div>
+          </div>`;
+        root.querySelectorAll('.quiz-option').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const pick = Number(btn.dataset.i);
+            root.querySelectorAll('.quiz-option').forEach(b => b.disabled = true);
+            if (pick === item.a) {
+              btn.classList.add('correct');
+              correctCount++;
+              playSound('success');
+              document.getElementById('qFb').innerHTML = `<div class="feedback-box good">Correct!</div>`;
+            } else {
+              btn.classList.add('wrong');
+              root.querySelectorAll('.quiz-option')[item.a].classList.add('correct');
+              playSound('error');
+              document.getElementById('qFb').innerHTML = `<div class="feedback-box bad">Hint: ${item.hint}</div>`;
+            }
+            setTimeout(() => { qIdx++; draw(); }, 1100);
+          });
+        });
+      };
+      draw();
+    }
+
+    /* ========================================================================
+       SANDBOX LOGIC
+       ======================================================================== */
+    function renderSandboxMenu() {
+      const list = document.getElementById('sbPizzaList');
+      list.innerHTML = state.pizzas.length
+        ? state.pizzas.map(p => `<div class="pizza-item"><span>#${p.id} ${p.name}</span><span class="price">£${Number(p.price).toFixed(2)}</span></div>`).join('')
+        : '<div style="color:var(--text-muted); font-size:0.9rem;">Menu is empty. Try a POST request!</div>';
+    }
+
+    document.getElementById('btnSbSend').addEventListener('click', () => {
+      const method = document.getElementById('sbMethod').value;
+      const endpoint = document.getElementById('sbEndpoint').value.trim();
+      const hasKey = document.getElementById('sbHasKey').checked;
+      const rawBody = document.getElementById('sbBody').value;
+      document.getElementById('sbReqOut').textContent = `${method} ${endpoint} HTTP/1.1\nx-api-key: ${hasKey ? 'pizza_secret_123' : '(missing)'}${['POST','PUT','PATCH'].includes(method) ? '\n\n' + rawBody : ''}`;
+      playSound('blip');
+      animatePacket(document.getElementById('sbPacket'), method, 'req', '', 500, () => {
+        if (!hasKey) {
+          playSound('error');
+          document.getElementById('sbStatusBadge').innerHTML = '<span class="status-badge status-401">401 Unauthorized</span>';
+          document.getElementById('sbResOut').textContent = JSON.stringify({ error: 'Attach x-api-key header!' }, null, 2);
+          animatePacket(document.getElementById('sbPacket'), '401', 'res', 'res-red', 500);
+          return;
+        }
+        let body = null;
+        if (['POST','PUT','PATCH'].includes(method)) {
+          try { body = JSON.parse(rawBody); }
+          catch (e) {
+            playSound('error');
+            document.getElementById('sbStatusBadge').innerHTML = '<span class="status-badge status-4xx">400 Bad Request</span>';
+            document.getElementById('sbResOut').textContent = JSON.stringify({ error: 'Invalid JSON body' }, null, 2);
+            return;
+          }
+        }
+        let status = '200 OK', res = null;
+        if (method === 'GET') {
+          res = state.pizzas;
+        } else if (method === 'POST') {
+          const id = state.pizzas.length ? Math.max(...state.pizzas.map(p => p.id)) + 1 : 1;
+          const np = { id, name: body.name || 'Custom Pizza', price: Number(body.price) || 10 };
+          state.pizzas.push(np); saveState(); status = '201 Created'; res = np;
+        } else if (method === 'PUT' || method === 'PATCH') {
+          const targetId = Number(endpoint.split('/').pop()) || (state.pizzas[0] && state.pizzas[0].id);
+          const item = state.pizzas.find(p => p.id === targetId);
+          if (item) {
+            if (body.name) item.name = body.name;
+            if (body.price !== undefined) item.price = Number(body.price);
+            saveState(); res = item;
+          } else { status = '404 Not Found'; res = { error: 'Pizza not found' }; }
+        } else if (method === 'DELETE') {
+          const targetId = Number(endpoint.split('/').pop());
+          const before = state.pizzas.length;
+          state.pizzas = targetId ? state.pizzas.filter(p => p.id !== targetId) : state.pizzas.slice(0, -1);
+          saveState();
+          res = state.pizzas.length < before ? { deleted: true } : { message: 'Nothing removed' };
+        }
+        renderSandboxMenu();
+        playSound(status.startsWith('2') ? 'success' : 'error');
+        document.getElementById('sbStatusBadge').innerHTML = `<span class="status-badge ${status.startsWith('2') ? 'status-2xx' : 'status-4xx'}">${status}</span>`;
+        document.getElementById('sbResOut').textContent = JSON.stringify(res, null, 2);
+        animatePacket(document.getElementById('sbPacket'), status, 'res', status.startsWith('2') ? 'res-green' : 'res-amber', 500);
+      });
+    });
+
+    document.getElementById('btnResetDB').addEventListener('click', () => {
+      state.pizzas = JSON.parse(JSON.stringify(DEFAULT_PIZZAS));
+      saveState();
+      renderSandboxMenu();
+      playSound('click');
+    });
+
+    /* ========================================================================
+       FINAL BOSS LOGIC
+       ======================================================================== */
+    document.getElementById('btnBossSend').addEventListener('click', () => {
+      const m = document.getElementById('bossMethod').value;
+      const ep = document.getElementById('bossEndpoint').value.trim();
+      const key = document.getElementById('bossHasKey').checked;
+      const raw = document.getElementById('bossBody').value;
+      document.getElementById('bossReqOut').textContent = `${m} ${ep} HTTP/1.1\nx-api-key: ${key ? 'pizza_secret_123' : '(missing)'}\n\n${raw}`;
+      let parsed = null;
+      try { parsed = JSON.parse(raw); } catch (e) {}
+      playSound('blip');
+      animatePacket(document.getElementById('bossPacket'), m, 'req', 'req-magenta', 550, () => {
+        let ok = false, err = '', code = '400 Bad Request';
+        if (!key) { code = '401 Unauthorized'; err = 'Missing x-api-key header!'; }
+        else if (m !== 'POST') { err = 'Hint: Creating an order requires POST.'; }
+        else if (ep !== '/api/orders') { code = '404 Not Found'; err = 'Wrong endpoint! Use /api/orders.'; }
+        else if (!parsed || !parsed.pizza || !parsed.qty) { err = 'Body must be valid JSON with "pizza" and "qty".'; }
+        else ok = true;
+
+        if (!ok) {
+          playSound('error');
+          document.getElementById('bossStatusBadge').innerHTML = `<span class="status-badge status-401">${code}</span>`;
+          document.getElementById('bossResOut').textContent = JSON.stringify({ error: err }, null, 2);
+          document.getElementById('bossFeedback').innerHTML = `<div class="feedback-box bad">${err}</div>`;
+          animatePacket(document.getElementById('bossPacket'), code, 'res', 'res-red', 550);
+        } else {
+          state.stars.boss = 3;
+          state.xp += 250;
+          awardBadge('b7');
+          saveState();
+          document.getElementById('bossStatusBadge').innerHTML = '<span class="status-badge status-2xx">201 Created</span>';
+          document.getElementById('bossResOut').textContent = JSON.stringify({ orderId: 'AQ-2026', status: 'Confirmed', ...parsed }, null, 2);
+          document.getElementById('bossFeedback').innerHTML = '<div class="feedback-box good">👑 <strong>BOSS DEFEATED!</strong> 201 Created! +250 XP &amp; Boss Slayer badge unlocked. <button class="btn btn-green btn-sm" id="btnBossCert" style="margin-left:8px;">Open Certificate →</button></div>';
+          document.getElementById('btnBossCert').addEventListener('click', () => showScreen('screenCert'));
+          animatePacket(document.getElementById('bossPacket'), '201 Created', 'res', 'res-green', 550);
+        }
+      });
+    });
+
+    /* ========================================================================
+       CERTIFICATE
+       ======================================================================== */
+    function renderCert() {
+      document.getElementById('certNameDisplay').textContent = state.studentName;
+      document.getElementById('certNameInput').value = state.studentName;
+      document.getElementById('certXP').textContent = state.xp;
+      document.getElementById('certStars').textContent = `${totalStars()}/21`;
+      document.getElementById('certBadges').textContent = `${state.badges.length}/7`;
+    }
+    document.getElementById('btnSaveCertName').addEventListener('click', () => {
+      const val = document.getElementById('certNameInput').value.trim();
+      if (val) { state.studentName = val; saveState(); renderCert(); playSound('success'); }
+    });
+
+    /* ========================================================================
+       GLOSSARY & CONFIRM MODALS
+       ======================================================================== */
+    function openGlossary(highlight) {
+      const list = document.getElementById('glossaryList');
+      list.innerHTML = Object.entries(GLOSSARY).map(([k, v]) => `
+        <div class="glossary-item" style="${highlight === k ? 'border-color:var(--magenta);' : ''}">
+          <strong>${k}</strong><p>${v}</p>
+        </div>`).join('');
+      document.getElementById('glossaryModal').classList.add('open');
+    }
+    function bindGlossaryLinks(container) {
+      container.querySelectorAll('.glossary-term').forEach(el => {
+        el.addEventListener('click', () => { playSound('click'); openGlossary(el.dataset.term); });
+      });
+    }
+
+    document.getElementById('btnGlossary').addEventListener('click', () => { playSound('click'); openGlossary(); });
+    document.getElementById('btnCloseGlossary').addEventListener('click', () => document.getElementById('glossaryModal').classList.remove('open'));
+    document.getElementById('glossaryModal').addEventListener('click', e => { if (e.target.id === 'glossaryModal') e.currentTarget.classList.remove('open'); });
+
+    document.getElementById('btnResetProgress').addEventListener('click', () => document.getElementById('confirmModal').classList.add('open'));
+    document.getElementById('btnConfirmCancel').addEventListener('click', () => document.getElementById('confirmModal').classList.remove('open'));
+    document.getElementById('btnConfirmOk').addEventListener('click', () => {
+      state = JSON.parse(JSON.stringify(defaultState));
+      saveState();
+      renderMap();
+      document.getElementById('confirmModal').classList.remove('open');
+      playSound('click');
+    });
+
+    /* ========================================================================
+       TOP BAR & NAV LISTENERS
+       ======================================================================== */
+    document.getElementById('btnHome').addEventListener('click', () => showScreen('screenMap'));
+    document.getElementById('btnBackFromLevel').addEventListener('click', () => showScreen('screenMap'));
+    document.getElementById('btnBackFromSandbox').addEventListener('click', () => showScreen('screenMap'));
+    document.getElementById('btnBackFromBoss').addEventListener('click', () => showScreen('screenMap'));
+    document.getElementById('btnBackFromCert').addEventListener('click', () => showScreen('screenMap'));
+    document.getElementById('btnOpenSandbox').addEventListener('click', () => { playSound('click'); showScreen('screenSandbox'); });
+    document.getElementById('btnStartQuest').addEventListener('click', () => {
+      playSound('click');
+      openLevel(Math.min(6, state.unlockedUpTo));
+    });
+    document.getElementById('btnMute').addEventListener('click', () => { state.muted = !state.muted; saveState(); });
+    document.getElementById('btnTeacher').addEventListener('click', () => {
+      state.teacherMode = !state.teacherMode;
+      saveState();
+      renderMap();
+      playSound('click');
+    });
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        playSound('click');
+        currentTab = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          b.classList.toggle('active', b === btn);
+          b.setAttribute('aria-selected', String(b === btn));
+        });
+        renderLevelTab();
+      });
+    });
+
+    /* ========================================================================
+       INIT
+       ======================================================================== */
+    updateTopBar();
+    renderMap();
+  </script>
+</body>
+</html>
